@@ -51,6 +51,7 @@ import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.embedding.engine.FlutterEngineCache;
 import io.flutter.embedding.engine.dart.DartExecutor;
+import io.flutter.embedding.engine.loader.FlutterLoader;
 
 import android.net.Uri;
 import android.util.Log;
@@ -107,7 +108,9 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                 initialRoute = "/";
             }
             flutterEngine.getNavigationChannel().setInitialRoute(initialRoute);
-            flutterEngine.getDartExecutor().executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault());
+            flutterEngine.getDartExecutor().executeDartEntrypoint(
+                new DartExecutor.DartEntrypoint(
+                    FlutterLoader.getInstance().findAppBundlePath(), "audioServiceMain"));
             FlutterEngineCache.getInstance().put(flutterEngineId, flutterEngine);
         }
         return flutterEngine;
