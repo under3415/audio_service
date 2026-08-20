@@ -109,7 +109,7 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
             flutterEngine.getNavigationChannel().setInitialRoute(initialRoute);
             DartExecutor.DartEntrypoint defaultEntrypoint = DartExecutor.DartEntrypoint.createDefault();
             flutterEngine.getDartExecutor().executeDartEntrypoint(
-                new DartExecutor.DartEntrypoint(defaultEntrypoint.bundlePath, "audioServiceMain"));
+                new DartExecutor.DartEntrypoint(defaultEntrypoint.pathToBundle, "audioServiceMain"));
             FlutterEngineCache.getInstance().put(flutterEngineId, flutterEngine);
         }
         return flutterEngine;
