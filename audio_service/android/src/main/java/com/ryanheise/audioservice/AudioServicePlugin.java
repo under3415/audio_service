@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -66,6 +67,13 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
     }
     public static String getFlutterEngineId() {
         return flutterEngineId;
+    }
+
+    /** Returns true on Android TV devices (same feature flags as Dart getIsTvAndPC). */
+    public static boolean isTv(Context context) {
+        PackageManager pm = context.getPackageManager();
+        return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION);
     }
     public static synchronized FlutterEngine getFlutterEngine(Context context) {
         FlutterEngine flutterEngine = FlutterEngineCache.getInstance().get(flutterEngineId);
@@ -280,7 +288,9 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
             audioHandlerInterface = new AudioHandlerInterface(flutterPluginBinding.getBinaryMessenger());
             AudioService.init(audioHandlerInterface);
         }
-        if (mediaBrowser == null) {
+        // Fork: skip binding the audio service on TV devices - the Dart-level TV
+        // check cannot prevent this bind (it runs before any Dart code).
+        if (mediaBrowser == null && !isTv(applicationContext)) {
             connect();
         }
     }
@@ -316,13 +326,17 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         // engine while the audio_service engine runs the lightweight audioServiceMain
         // entrypoint, so the activity engine intentionally differs from the service
         // engine - do not flag that as the wrong engine.
-        FlutterEngine sharedEngine = getFlutterEngine(binding.getActivity());
+        // Fork: skip the background service and its engine entirely on TV.
+        boolean tv = isTv(binding.getActivity());
+        if (!tv) {
+            FlutterEngine sharedEngine = getFlutterEngine(binding.getActivity());
+        }
         mainClientInterface = clientInterface;
         registerOnNewIntentListener();
         if (mediaController != null) {
             MediaControllerCompat.setMediaController(mainClientInterface.activity, mediaController);
         }
-        if (mediaBrowser == null) {
+        if (mediaBrowser == null && !tv) {
             connect();
         }
 
@@ -467,6 +481,10 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                 case "configure":
                     if (serviceConnectionFailed) {
                         throw new IllegalStateException("Unable to bind to AudioService. Please ensure you have declared a <service> element as described in the README.");
+                    }
+                    if (mediaBrowser == null) {
+                        // Fork: audio service is skipped entirely on TV devices.
+                        throw new IllegalStateException("AudioService is disabled on this device.");
                     }
                     flutterReady = true;
                     Map<?, ?> args = (Map<?, ?>)call.arguments;
