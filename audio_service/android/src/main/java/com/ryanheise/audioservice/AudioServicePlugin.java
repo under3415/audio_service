@@ -1,4 +1,4 @@
-﻿package com.ryanheise.audioservice;
+package com.ryanheise.audioservice;
 
 import android.app.Activity;
 import android.content.ComponentName;
