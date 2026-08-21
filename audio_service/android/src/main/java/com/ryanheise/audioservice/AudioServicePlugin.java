@@ -1,4 +1,4 @@
-package com.ryanheise.audioservice;
+﻿package com.ryanheise.audioservice;
 
 import android.app.Activity;
 import android.content.ComponentName;
@@ -312,9 +312,11 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         activityPluginBinding = binding;
         clientInterface.setActivity(binding.getActivity());
         clientInterface.setContext(binding.getActivity());
-        // Verify that the app is configured with the correct FlutterEngine.
+        // Fork (light-service-entrypoint): the app UI runs on its own FlutterActivity
+        // engine while the audio_service engine runs the lightweight audioServiceMain
+        // entrypoint, so the activity engine intentionally differs from the service
+        // engine - do not flag that as the wrong engine.
         FlutterEngine sharedEngine = getFlutterEngine(binding.getActivity());
-        clientInterface.setWrongEngineDetected(flutterPluginBinding.getBinaryMessenger() != sharedEngine.getDartExecutor());
         mainClientInterface = clientInterface;
         registerOnNewIntentListener();
         if (mediaController != null) {
