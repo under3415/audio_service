@@ -73,7 +73,7 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
     public static boolean isTv(Context context) {
         PackageManager pm = context.getPackageManager();
         return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION);
+                || pm.hasSystemFeature("android.hardware.type.television");
     }
     public static synchronized FlutterEngine getFlutterEngine(Context context) {
         FlutterEngine flutterEngine = FlutterEngineCache.getInstance().get(flutterEngineId);
