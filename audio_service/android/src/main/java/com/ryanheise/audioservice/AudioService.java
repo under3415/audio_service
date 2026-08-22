@@ -353,8 +353,15 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void stop() {
+        // Fork (light-service-entrypoint): keep the service instance alive so
+        // AudioService.instance stays non-null when a later timer start posts
+        // its playback state. stopSelf() used to destroy the service here, which
+        // made the next setState fail silently (the media notification never
+        // returned until the app was restarted). Stop the foreground first so the
+        // cancelled notification is not left as a foreground-service notification.
+        exitForegroundState();
         deactivateMediaSession();
-        stopSelf();
+        //stopSelf(); // removed intentionally - see comment above
     }
 
     @Override

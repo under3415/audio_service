@@ -16,6 +16,7 @@ import android.os.SystemClock;
 
 import androidx.annotation.UiThread;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import android.support.v4.media.MediaBrowserCompat;
 
@@ -148,6 +149,7 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
     private static final long bootTime;
     private static Result configureResult;
     private static boolean flutterReady;
+    private static Context staticApplicationContext;
 
     static {
         bootTime = System.currentTimeMillis() - SystemClock.elapsedRealtime();
@@ -281,6 +283,7 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         if (applicationContext == null) {
             applicationContext = flutterPluginBinding.getApplicationContext();
         }
+        staticApplicationContext = applicationContext;
         if (audioHandlerInterface == null) {
             // We don't know yet whether this is the right engine that hosts the AudioHandler,
             // but we need to register a MethodCallHandler now just in case. If we're wrong, we
@@ -887,6 +890,17 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                     break;
                 }
                 case "setState": {
+                    if (AudioService.instance == null) {
+                        // Fork (light-service-entrypoint): the service was stopped
+                        // (an idle playbackState triggers AudioService._stop()).
+                        // Restart it so a later setState can post the notification;
+                        // drop this update instead of crashing on a null instance.
+                        ContextCompat.startForegroundService(
+                                staticApplicationContext,
+                                new Intent(staticApplicationContext, AudioService.class));
+                        result.success(null);
+                        break;
+                    }
                     Map<?, ?> stateMap = (Map<?, ?>)args.get("state");
                     AudioProcessingState processingState = AudioProcessingState.values()[(Integer)stateMap.get("processingState")];
                     boolean playing = (Boolean)stateMap.get("playing");
