@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -70,12 +69,6 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         return flutterEngineId;
     }
 
-    /** Returns true on Android TV devices (same feature flags as Dart getIsTvAndPC). */
-    public static boolean isTv(Context context) {
-        PackageManager pm = context.getPackageManager();
-        return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                || pm.hasSystemFeature("android.hardware.type.television");
-    }
     public static synchronized FlutterEngine getFlutterEngine(Context context) {
         FlutterEngine flutterEngine = FlutterEngineCache.getInstance().get(flutterEngineId);
         if (flutterEngine == null) {
@@ -291,9 +284,7 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
             audioHandlerInterface = new AudioHandlerInterface(flutterPluginBinding.getBinaryMessenger());
             AudioService.init(audioHandlerInterface);
         }
-        // Fork: skip binding the audio service on TV devices - the Dart-level TV
-        // check cannot prevent this bind (it runs before any Dart code).
-        if (mediaBrowser == null && !isTv(applicationContext)) {
+        if (mediaBrowser == null) {
             connect();
         }
     }
@@ -329,17 +320,13 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         // engine while the audio_service engine runs the lightweight audioServiceMain
         // entrypoint, so the activity engine intentionally differs from the service
         // engine - do not flag that as the wrong engine.
-        // Fork: skip the background service and its engine entirely on TV.
-        boolean tv = isTv(binding.getActivity());
-        if (!tv) {
-            FlutterEngine sharedEngine = getFlutterEngine(binding.getActivity());
-        }
+        FlutterEngine sharedEngine = getFlutterEngine(binding.getActivity());
         mainClientInterface = clientInterface;
         registerOnNewIntentListener();
         if (mediaController != null) {
             MediaControllerCompat.setMediaController(mainClientInterface.activity, mediaController);
         }
-        if (mediaBrowser == null && !tv) {
+        if (mediaBrowser == null) {
             connect();
         }
 
